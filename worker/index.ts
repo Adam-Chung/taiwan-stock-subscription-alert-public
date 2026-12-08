@@ -51,7 +51,7 @@ interface WorkerDependencies {
 }
 
 export interface WorkerRunResult {
-  status: "sent" | "updated" | "duplicate" | "unchanged";
+  status: "sent" | "updated" | "duplicate" | "unchanged" | "no_offerings";
   date: string;
   sentCount: number;
 }
@@ -357,6 +357,10 @@ export async function executeScheduledAlert(
       requiredValue(env.LINE_CHANNEL_ACCESS_TOKEN, "LINE_CHANNEL_ACCESS_TOKEN"),
     );
     throw new Error(failureMessage, { cause: error });
+  }
+
+  if (evaluation.offeringCount === 0) {
+    return { status: "no_offerings", date: taipei.date, sentCount: 0 };
   }
 
   const improved = previousEvaluationWasPartial && (

@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("../src/clients/subscriptions.js", () => ({
   fetchEndingOfferings: vi.fn().mockResolvedValue([
@@ -46,10 +46,22 @@ vi.mock("../src/clients/line.js", () => ({
   pushLineMessageToRecipients: vi.fn(),
 }));
 
+vi.mock("../src/run-history.js", () => ({
+  loadSentRecipientHashes: vi.fn().mockResolvedValue(new Set<string>()),
+  recordSuccessfulDeliveries: vi.fn(),
+}));
+
 import { run } from "../src/app.js";
+import { pushLineMessageToRecipients } from "../src/clients/line.js";
+import { fetchEndingOfferings } from "../src/clients/subscriptions.js";
+import { recordSuccessfulDeliveries } from "../src/run-history.js";
 
 beforeEach(() => {
   vi.clearAllMocks();
+});
+
+afterEach(() => {
+  delete process.env.LINE_TARGET_ID_001;
 });
 
 it("行情失敗時仍保留已成功取得的原已發行股數", async () => {
@@ -59,4 +71,15 @@ it("行情失敗時仍保留已成功取得的原已發行股數", async () => {
   expect(message).toContain("原已發行股數：192,527,928 股");
   expect(message).toContain("整次新增發行股數：資料不足");
   expect(message).toContain("原因：測試行情缺失");
+});
+
+it("本機正式執行在當日零筆申購時不發送 LINE 或寫入紀錄", async () => {
+  process.env.LINE_TARGET_ID_001 = "U-test-user";
+  vi.mocked(fetchEndingOfferings).mockResolvedValueOnce([]);
+
+  const message = await run("2099-01-01", false);
+
+  expect(message).toContain("今日截止：0 檔");
+  expect(pushLineMessageToRecipients).not.toHaveBeenCalled();
+  expect(recordSuccessfulDeliveries).not.toHaveBeenCalled();
 });

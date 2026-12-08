@@ -38,6 +38,8 @@ The tool does more than list offerings that are open for subscription. When data
   Supports pre-delivery warmups for official quote and company data without LINE or MOPS access and never parses HTML protection pages as market data.
 - 支援多位 LINE 收件者、每日去重、資料改善後的更新通知與逾時拒發。<br>
   Supports multiple LINE recipients, daily deduplication, improved-data follow-up notifications, and a hard deadline that prevents stale sends.
+- 當日只要有任何申購案件，不論符合與否都會發送評估；若案件為 0 筆則不發送 LINE。<br>
+  Sends an evaluation whenever at least one offering closes that day, regardless of qualification, and sends no LINE message when the offering count is zero.
 - 錯誤紀錄會移除 token、原始 LINE userId、URL 查詢參數等敏感資訊。<br>
   Sanitizes tokens, original LINE user IDs, URL query parameters, and other sensitive values from error records.
 

@@ -6,7 +6,10 @@ import {
   loadIssuanceOverrides,
   loadPolicy,
 } from "./config.js";
-import { evaluateSubscriptionDate } from "./evaluation.js";
+import {
+  evaluateSubscriptionDateResult,
+  type EvaluationResult,
+} from "./evaluation.js";
 import { buildFailureMessage } from "./message.js";
 import { loadRecipients } from "./recipients.js";
 import {
@@ -29,9 +32,9 @@ export async function run(date: string, dryRun: boolean): Promise<string> {
     return `今日 ${date} 已成功發送給所有設定收件者，略過重複通知。`;
   }
 
-  let message: string;
+  let evaluation: EvaluationResult;
   try {
-    message = await evaluateSubscriptionDate(date, {
+    evaluation = await evaluateSubscriptionDateResult(date, {
       policy: loadPolicy(),
       issuanceOverrides: await loadIssuanceOverrides(),
       externalFetchEnabled: isExternalFetchEnabled(),
@@ -58,8 +61,11 @@ export async function run(date: string, dryRun: boolean): Promise<string> {
     throw new Error(failureMessage, { cause: error });
   }
 
-  if (dryRun) return message;
-  const outcomes = await pushLineMessageToRecipients(message, pendingRecipients);
+  if (dryRun || evaluation.offeringCount === 0) return evaluation.message;
+  const outcomes = await pushLineMessageToRecipients(
+    evaluation.message,
+    pendingRecipients,
+  );
   const successes = outcomes
     .filter((outcome) => outcome.status === "sent")
     .map((outcome) => outcome.recipient);
@@ -72,5 +78,5 @@ export async function run(date: string, dryRun: boolean): Promise<string> {
         .join("；")}`,
     );
   }
-  return message;
+  return evaluation.message;
 }

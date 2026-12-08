@@ -62,6 +62,7 @@ function dependencies() {
   return {
     evaluate: vi.fn().mockResolvedValue({
       message: "【台股申購提醒｜2026-08-31】\n測試申購提醒",
+      offeringCount: 1,
       complete: true,
       incompleteCount: 0,
     }),
@@ -132,6 +133,32 @@ describe("Cloudflare scheduled alert", () => {
     expect(history.values.size).toBe(1);
     expect(history.getCount).toBe(2);
     expect(history.putCount).toBe(1);
+  });
+
+  it("當日沒有任何申購案件時不發送 LINE 或寫入成功紀錄", async () => {
+    const history = new FakeKv();
+    const workerDependencies = dependencies();
+    workerDependencies.evaluate.mockResolvedValue({
+      message: "【台股申購提醒｜2026-08-31】\n今日截止：0 檔",
+      offeringCount: 0,
+      complete: true,
+      incompleteCount: 0,
+    });
+
+    await expect(
+      executeScheduledAlert(
+        new Date("2026-08-31T04:30:00Z"),
+        environment(history),
+        workerDependencies,
+      ),
+    ).resolves.toEqual({
+      status: "no_offerings",
+      date: "2026-08-31",
+      sentCount: 0,
+    });
+    expect(workerDependencies.deliver).not.toHaveBeenCalled();
+    expect(history.putCount).toBe(0);
+    expect(history.values.size).toBe(0);
   });
 
   it("13:16 已超過期限時拒絕取得資料及發送", async () => {
@@ -207,11 +234,13 @@ describe("Cloudflare scheduled alert", () => {
     workerDependencies.evaluate
       .mockResolvedValueOnce({
         message: "【台股申購提醒｜2026-08-31】\n資料不足：2 檔",
+        offeringCount: 2,
         complete: false,
         incompleteCount: 2,
       })
       .mockResolvedValueOnce({
         message: "【台股申購提醒｜2026-08-31】\n資料不足：0 檔",
+        offeringCount: 2,
         complete: true,
         incompleteCount: 0,
       });
@@ -243,6 +272,7 @@ describe("Cloudflare scheduled alert", () => {
     const workerDependencies = dependencies();
     workerDependencies.evaluate.mockResolvedValue({
       message: "【台股申購提醒｜2026-08-31】\n資料不足：1 檔",
+      offeringCount: 1,
       complete: false,
       incompleteCount: 1,
     });

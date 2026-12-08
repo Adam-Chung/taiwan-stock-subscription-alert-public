@@ -23,6 +23,7 @@ export interface EvaluationOptions {
 
 export interface EvaluationResult {
   message: string;
+  offeringCount: number;
   complete: boolean;
   incompleteCount: number;
 }
@@ -131,6 +132,7 @@ export async function evaluateSubscriptionDateResult(
     failures.length + evaluated.filter((item) => Boolean(item.warning)).length;
   return {
     message: buildSuccessMessage(date, evaluated, failures),
+    offeringCount: offerings.length,
     complete: incompleteCount === 0,
     incompleteCount,
   };
